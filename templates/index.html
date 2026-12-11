@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishGuard · AI Phishing &amp; Bank Scam Detector</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f8fafc; --red:#dc2626; --amber:#d97706; --green:#16a34a; --blue:#2563eb; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--soft); line-height: 1.55; }
+  header { background: var(--ink); color: #fff; padding: 22px 0; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header h1 { font-size: 22px; letter-spacing: -.3px; }
+  header h1 span { color: #60a5fa; }
+  header p { color: #94a3b8; font-size: 14px; }
+  main { padding: 28px 0 60px; display: grid; gap: 22px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  h2 { font-size: 17px; margin-bottom: 12px; }
+  textarea { width: 100%; min-height: 220px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+  select, input[type=file] { font-size: 14px; }
+  select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  label { font-size: 14px; color: var(--muted); }
+  button { background: var(--blue); color: #fff; border: 0; padding: 11px 22px; border-radius: 9px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  .error { color: var(--red); font-weight: 600; margin-top: 10px; }
+  .verdict { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 26px; font-weight: 800; letter-spacing: -.5px; text-transform: uppercase; }
+  .phishing { color: var(--red); } .suspicious { color: var(--amber); } .legitimate { color: var(--green); }
+  .meter { flex: 1; min-width: 220px; }
+  .bar { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  ul.flags { list-style: none; display: grid; gap: 10px; }
+  ul.flags li { border-left: 4px solid var(--line); padding: 6px 0 6px 12px; font-size: 14px; overflow-wrap: anywhere; }
+  ul.flags li.high { border-color: var(--red); } ul.flags li.medium { border-color: var(--amber); } ul.flags li.low { border-color: #94a3b8; }
+  ul.flags b { display: block; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); margin-right: 6px; }
+  .note { color: var(--muted); font-size: 14px; }
+  ol { padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+  .tabs { display: flex; gap: 8px; }
+  .tabs a { padding: 9px 16px; border-radius: 9px; font-weight: 600; font-size: 14px; text-decoration: none; color: var(--muted); background: #fff; border: 1px solid var(--line); }
+  .tabs a.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  input[type=text] { font-size: 14px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; width: 260px; max-width: 100%; }
+  textarea.sms { min-height: 130px; font-family: inherit; font-size: 15px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding-bottom: 30px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Phish<span>Guard</span></h1>
+    <p>AI-assisted detector for phishing emails and bank / JazzCash / Easypaisa scam messages · rule-based checks + Claude analysis</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs">
+    <a href="/?mode=email" class="{{ 'active' if mode == 'email' }}">Email</a>
+    <a href="/?mode=sms" class="{{ 'active' if mode == 'sms' }}">SMS / WhatsApp (bank scams)</a>
+  </nav>
+
+  {% if mode == "sms" %}
+  <form class="card" method="post">
+    <input type="hidden" name="mode" value="sms">
+    <h2>1. Paste the SMS or WhatsApp message</h2>
+    <p class="note" style="margin-bottom:10px">Checks for fake bank, JazzCash, Easypaisa, BISP and FIA messages.</p>
+    <div class="row" style="margin-top:0; margin-bottom:12px">
+      <label>Sender (number or name): <input type="text" name="sender" id="sender" value="{{ sender }}" placeholder="e.g. 03001234567 or HBL"></label>
+    </div>
+    <textarea class="sms" name="text" id="sms_text" placeholder="Paste the message here.">{{ text }}</textarea>
+    <div class="row">
+      <label>Try a sample:
+        <select id="sms_picker">
+          <option value="">Choose…</option>
+          {% for name in sms_samples %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" name="use_ai" {% if use_ai %}checked{% endif %}> Use Claude AI analysis</label>
+      <button type="submit">Check message</button>
+    </div>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  {% else %}
+  <form class="card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="mode" value="email">
+    <h2>1. Paste an email or upload a .eml file</h2>
+    <textarea name="raw_email" id="raw_email" placeholder="Paste the full email here, including headers if you have them (in Gmail: ⋮ menu → Show original).">{{ raw }}</textarea>
+    <div class="row">
+      <label>Try a sample:
+        <select id="sample_picker">
+          <option value="">Choose…</option>
+          {% for name in samples %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>or upload: <input type="file" name="eml_file" accept=".eml,.txt"></label>
+      <label><input type="checkbox" name="use_ai" {% if use_ai %}checked{% endif %}> Use Claude AI analysis</label>
+      <button type="submit">Scan email</button>
+    </div>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  {% endif %}
+
+  {% if report %}
+  {% set colors = {"phishing": "var(--red)", "suspicious": "var(--amber)", "legitimate": "var(--green)"} %}
+  <section class="card">
+    <h2>2. Result</h2>
+    <div class="verdict">
+      <div class="badge {{ report.final_verdict }}">{{ report.final_verdict }}</div>
+      <div class="meter">
+        <div class="bar"><div class="fill" style="width: {{ report.final_score }}%; background: {{ colors[report.final_verdict] }}"></div></div>
+        <div class="meta">Risk score {{ report.final_score }}/100</div>
+      </div>
+    </div>
+    {% if report.kind == "message" %}
+    <p class="meta">From: {{ report.message.sender or "unknown sender" }} · {{ report.message.text | length }} characters</p>
+    {% else %}
+    <p class="meta">
+      From: {{ report.email.from_name }} &lt;{{ report.email.from_address or "unknown" }}&gt;
+      {% if report.email.subject %} · Subject: {{ report.email.subject }}{% endif %}
+      {% if not report.email.has_headers %} · <i>No headers found: sender checks were skipped. Paste the full original email for a better scan.</i>{% endif %}
+    </p>
+    {% endif %}
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Rule-based checks <span class="pill">{{ report.rules.score }}/100</span></h2>
+      {% if report.rules.findings %}
+      <ul class="flags">
+        {% for f in report.rules.findings %}
+        <li class="{{ f.severity }}"><b>{{ f.rule }} <span class="pill">+{{ f.points }}</span></b>{{ f.detail }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="note">No technical red flags found.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Claude AI analysis
+        {% if report.ai and report.ai.available %}<span class="pill">{{ report.ai.verdict }} · {{ report.ai.confidence }}% confident</span>{% endif %}
+      </h2>
+      {% if report.ai is none %}
+        <p class="note">Skipped. Tick "Use Claude AI analysis" to include it.</p>
+      {% elif not report.ai.available %}
+        <p class="note">Not available: {{ report.ai.error }}</p>
+      {% else %}
+        <p style="font-size:15px; margin-bottom:12px">{{ report.ai.summary }}</p>
+        <p class="meta" style="margin-bottom:12px">
+          {% if report.ai.impersonated_brand %}<span class="pill">Impersonating: {{ report.ai.impersonated_brand }}</span>{% endif %}
+          <span class="pill">Attack type: {{ report.ai.attack_type.replace("_", " ") }}</span>
+        </p>
+        {% if report.ai.red_flags %}
+        <ul class="flags">
+          {% for flag in report.ai.red_flags %}
+          <li class="{{ flag.severity }}"><b>{{ flag.indicator }}</b>{{ flag.evidence }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if report.ai.recommended_actions %}
+        <h2 style="margin-top:16px">What to do</h2>
+        <ol>{% for a in report.ai.recommended_actions %}<li>{{ a }}</li>{% endfor %}</ol>
+        {% endif %}
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</main>
+
+<footer>PhishGuard · built by Ahsan Tayabani · Never click links in an email you're unsure about. Report it to your IT or security team. Got a scam SMS? Forward the number to 9000 (PTA).</footer>
+
+<script id="samples-data" type="application/json">{{ samples | tojson }}</script>
+<script id="sms-samples-data" type="application/json">{{ sms_samples | tojson }}</script>
+<script>
+  const samples = JSON.parse(document.getElementById("samples-data").textContent);
+  const smsSamples = JSON.parse(document.getElementById("sms-samples-data").textContent);
+  document.getElementById("sample_picker")?.addEventListener("change", (e) => {
+    if (samples[e.target.value]) document.getElementById("raw_email").value = samples[e.target.value];
+  });
+  document.getElementById("sms_picker")?.addEventListener("change", (e) => {
+    const s = smsSamples[e.target.value];
+    if (s) { document.getElementById("sender").value = s.sender; document.getElementById("sms_text").value = s.text; }
+  });
+</script>
+</body>
+</html>

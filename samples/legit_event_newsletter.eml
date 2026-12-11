@@ -1,0 +1,17 @@
+From: "Karachi Tech Meetup" <news@karachitechmeetup.org>
+To: ahsan@example.com
+Subject: December meetup: AI in cybersecurity - agenda and venue
+Date: Wed, 9 Dec 2026 10:30:00 +0000
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=karachitechmeetup.org; dkim=pass header.d=karachitechmeetup.org; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>Hi Ahsan,</p>
+<p>Thanks for registering for our December meetup on AI in cybersecurity.</p>
+<p>Date: Saturday 19 December, 6:00 pm<br>Venue: Main hall, 3rd floor</p>
+<p>You can view the full agenda and speaker list here:
+<a href="https://karachitechmeetup.org/events/december-2026">karachitechmeetup.org/events/december-2026</a></p>
+<p>If you can no longer attend, you can cancel your spot from the same page.</p>
+<p>See you there,<br>The Karachi Tech Meetup team</p>
+</body></html>
